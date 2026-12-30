@@ -160,5 +160,12 @@ function post_json_email(string $url, array $headers, string $payload, string $p
     }
 
     error_log("Email API HTTP {$status} ({$provider}): {$response}");
-    return ['sent' => false, 'provider' => $provider, 'error' => "Email service returned HTTP {$status}."];
+    $detail = '';
+    $decoded = json_decode($response, true);
+    if (is_array($decoded) && !empty($decoded['message'])) {
+        $detail = ' ' . trim((string)$decoded['message']);
+    } elseif (is_array($decoded) && !empty($decoded['code'])) {
+        $detail = ' ' . trim((string)$decoded['code']);
+    }
+    return ['sent' => false, 'provider' => $provider, 'error' => "Email service returned HTTP {$status}.{$detail}"];
 }
