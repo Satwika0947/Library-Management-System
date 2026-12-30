@@ -131,81 +131,45 @@ body {
     justify-content: center;
     align-items: center;
     padding: 3rem 1.25rem;
-    background: linear-gradient(rgba(22, 31, 41, 0.68), rgba(22, 31, 41, 0.68)),
-                url('lib.jpg.jpeg') center / cover no-repeat;
-}
-
-.hero-text {
-    text-align: center;
-    color: #ffffff;
-    max-width: 640px;
-    margin-bottom: 2rem;
-}
-
-.hero-text h1 {
-    font-size: 2.15rem;
-    font-weight: 700;
-    margin: 0 0 0.5rem 0;
-    letter-spacing: -0.02em;
-}
-
-.hero-text p {
-    margin: 0;
-    color: #dce4ec;
-    font-size: 1rem;
+    background: url('lib.jpg.jpeg') center / cover no-repeat;
 }
 
 .login-boxes {
     display: flex;
-    gap: 1.5rem;
+    gap: 2.5rem;
     flex-wrap: wrap;
     justify-content: center;
 }
 
 .login-box {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 1.75rem 1.6rem;
-    width: 245px;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 1.75rem 1.5rem;
+    width: 220px;
     text-align: center;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
 }
 
 .login-box .logo {
-    font-size: 3.6rem;
+    font-size: 3.75rem;
     line-height: 1.1;
-    margin-bottom: 0.75rem;
+    margin-bottom: 1rem;
 }
 
-.login-box h3 {
-    margin: 0 0 0.35rem 0;
-    font-size: 1.15rem;
-    color: var(--ink);
+.login-card-btn {
+    background-color: #2196f3;
+    color: #ffffff;
+    border: none;
+    border-radius: 5px;
+    padding: 0.6rem 1.25rem;
+    font-size: 0.98rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
 }
 
-.login-box p {
-    margin: 0 0 1.15rem 0;
-    font-size: 0.88rem;
-    color: var(--ink-muted);
-}
-
-.demo-note {
-    margin-top: 1.75rem;
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0.75rem 1.15rem;
-    font-size: 0.84rem;
-    color: var(--ink);
-    text-align: center;
-    max-width: 560px;
-}
-
-.demo-note code {
-    background: var(--surface-muted);
-    padding: 0.1rem 0.35rem;
-    border-radius: 3px;
-    font-size: 0.82rem;
+.login-card-btn:hover {
+    background-color: #1976d2;
 }
 
 .auth-bg {
