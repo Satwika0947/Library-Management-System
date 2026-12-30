@@ -134,6 +134,16 @@ body {
     background: url('lib.jpg.jpeg') center / cover no-repeat;
 }
 
+.home-title {
+    color: #ffffff;
+    font-size: 2.35rem;
+    font-weight: 700;
+    margin: 0 0 1.75rem 0;
+    text-align: center;
+    letter-spacing: -0.015em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+}
+
 .login-boxes {
     display: flex;
     gap: 2.5rem;
