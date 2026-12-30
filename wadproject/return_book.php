@@ -1,33 +1,41 @@
 <?php
+declare(strict_types=1);
 
-include "db.php";
+require_once __DIR__ . '/db.php';
+require_admin();
 
-$id = $_GET['id'];
+$id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
+if ($id <= 0) {
+    header('Location: book_status.php?msg=' . urlencode('Invalid request ID.') . '&type=error');
+    exit();
+}
 
-/* Get book id */
+try {
+    $pdo->beginTransaction();
 
-$get = "SELECT book_id FROM book_requests WHERE id='$id'";
-$result = mysqli_query($conn,$get);
-$row = mysqli_fetch_assoc($result);
+    $reqStmt = $pdo->prepare('SELECT book_id, status FROM book_requests WHERE id = ? LIMIT 1');
+    $reqStmt->execute([$id]);
+    $req = $reqStmt->fetch();
 
-$book_id = $row['book_id'];
+    if (!$req || $req['status'] !== 'Approved') {
+        $pdo->rollBack();
+        header('Location: book_status.php?msg=' . urlencode('Only issued books can be marked returned.') . '&type=error');
+        exit();
+    }
 
-/* Update status */
+    $updReq = $pdo->prepare("UPDATE book_requests SET status = 'Returned' WHERE id = ?");
+    $updReq->execute([$id]);
 
-$update = "UPDATE book_requests
-SET status='Returned'
-WHERE id='$id'";
+    $updQty = $pdo->prepare('UPDATE books SET quantity = quantity + 1 WHERE id = ?');
+    $updQty->execute([(int)$req['book_id']]);
 
-mysqli_query($conn,$update);
-
-/* Increase quantity */
-
-$qty = "UPDATE books
-SET quantity = quantity + 1
-WHERE id='$book_id'";
-
-mysqli_query($conn,$qty);
-
-header("Location: book_status.php");
-
-?>
+    $pdo->commit();
+    header('Location: book_status.php?msg=' . urlencode('Book marked as returned and stock updated.') . '&type=success');
+    exit();
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    header('Location: book_status.php?msg=' . urlencode('Failed to update return status.') . '&type=error');
+    exit();
+}

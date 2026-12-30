@@ -1,0 +1,8 @@
+.git
+.gitignore
+README.md
+DOCUMENTATION.md
+render.yaml
+data/
+*.sqlite
+*.log

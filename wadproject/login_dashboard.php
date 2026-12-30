@@ -1,163 +1,92 @@
 <?php
-session_start();
+declare(strict_types=1);
 
-if(!isset($_SESSION['user'])){
-header("Location: index.html");
-exit();
+require_once __DIR__ . '/db.php';
+$username = require_user();
+
+$counts = [];
+$stmt = $pdo->query('SELECT category, COUNT(*) AS cnt FROM books GROUP BY category');
+foreach ($stmt->fetchAll() as $row) {
+    $counts[$row['category']] = (int)$row['cnt'];
 }
+
+$activeReqStmt = $pdo->prepare(
+    "SELECT COUNT(*) FROM book_requests WHERE username = ? AND status IN ('Pending', 'Approved')"
+);
+$activeReqStmt->execute([$username]);
+$activeRequests = (int)$activeReqStmt->fetchColumn();
+
+$sections = [
+    ['category' => 'Fiction', 'title' => 'Fiction', 'desc' => 'Novels, classics, and contemporary stories.'],
+    ['category' => 'Academic', 'title' => 'Academic', 'desc' => 'Core engineering and university textbooks.'],
+    ['category' => 'Programming', 'title' => 'Programming', 'desc' => 'Algorithms, Java, Python, and software craft.'],
+    ['category' => 'Competitive', 'title' => 'Competitive Exams', 'desc' => 'GATE, GRE, aptitude, and reasoning guides.'],
+    ['category' => 'Magazines', 'title' => 'Magazines', 'desc' => 'Technology periodicals and industry digests.'],
+    ['category' => 'Journals', 'title' => 'Journals', 'desc' => 'Peer-reviewed research publications.'],
+];
 ?>
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>User Dashboard</title>
-
-<style>
-body{
-    font-family: Arial;
-    margin:0;
-    background: linear-gradient(135deg,#667eea,#764ba2);
-}
-
-/* NAVBAR */
-.navbar{
-    background: rgba(0,0,0,0.3);
-    backdrop-filter: blur(10px);
-    color:white;
-    padding:15px 30px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-}
-
-.navbar a{
-    color:white;
-    text-decoration:none;
-    margin-left:15px;
-}
-
-/* TITLE */
-h2{
-    text-align:center;
-    margin-top:30px;
-    color:white;
-}
-
-/* CARDS */
-.cards{
-    display:flex;
-    flex-wrap:wrap;
-    justify-content:center;
-    margin-top:30px;
-    gap:25px;
-}
-
-/* CARD DESIGN */
-.card{
-    background: rgba(255,255,255,0.2);
-    backdrop-filter: blur(15px);
-    width:240px;
-    padding:25px;
-    border-radius:15px;
-    text-align:center;
-    color:white;
-    box-shadow:0 10px 25px rgba(0,0,0,0.2);
-    transition:0.3s;
-}
-
-.card:hover{
-    transform: translateY(-8px) scale(1.05);
-}
-
-/* LINK */
-.card a{
-    text-decoration:none;
-    color:white;
-}
-
-/* TEXT */
-.card h3{
-    margin-bottom:10px;
-}
-
-.card p{
-    font-size:14px;
-    opacity:0.9;
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard — Library Management System</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<div class="navbar">
+<header class="navbar">
+    <a class="navbar-brand" href="login_dashboard.php">Library Management System</a>
+    <nav class="navbar-links">
+        <span>Signed in as <strong><?= e($username) ?></strong></span>
+        <a href="my_books.php">My Books</a>
+        <a href="books.php">All Books</a>
+        <a href="about.php">About</a>
+        <a href="logout.php">Logout</a>
+    </nav>
+</header>
 
-<div>👋 Welcome <?php echo $_SESSION['user']; ?></div>
+<main class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>Library Sections</h1>
+            <p>Browse books by category or manage your active requests</p>
+        </div>
+        <a class="btn" href="my_books.php">My Books (<?= $activeRequests ?> active)</a>
+    </div>
 
-<div>
-<a href="about.php">
-<img src="about.jpg.jpeg"
-style="width:30px;height:30px;cursor:pointer;vertical-align:middle;">
-</a>
+    <div class="card-grid">
+        <a class="card-link" href="my_books.php">
+            <div class="card">
+                <div>
+                    <div class="card-meta"><?= $activeRequests ?> Active</div>
+                    <h3>My Books &amp; Requests</h3>
+                    <p>Check request approvals, due dates, and overdue fines.</p>
+                </div>
+                <span class="btn btn-sm btn-secondary">Open</span>
+            </div>
+        </a>
 
-<a href="logout.php">Logout</a>
-</div>
+        <?php foreach ($sections as $sec): ?>
+            <?php $catCount = $counts[$sec['category']] ?? 0; ?>
+            <a class="card-link" href="category_books.php?category=<?= urlencode($sec['category']) ?>">
+                <div class="card">
+                    <div>
+                        <div class="card-meta"><?= $catCount ?> Titles</div>
+                        <h3><?= e($sec['title']) ?></h3>
+                        <p><?= e($sec['desc']) ?></p>
+                    </div>
+                    <span class="btn btn-sm">Browse</span>
+                </div>
+            </a>
+        <?php endforeach; ?>
+    </div>
+</main>
 
-</div>
-
-<h2>📚 Library Sections</h2>
-
-<div class="cards">
-
-<div class="card">
-<a href="my_books.php">
-<h3>📖 My Books</h3>
-<p>View issued books</p>
-</a>
-</div>
-
-<div class="card">
-<a href="category_books.php?category=Fiction">
-<h3>📚 Fiction Books</h3>
-<p>Explore novels and stories</p>
-</a>
-</div>
-
-<div class="card">
-<a href="category_books.php?category=Academic">
-<h3>📖 Academic Books</h3>
-<p>Engineering and subject books</p>
-</a>
-</div>
-
-<div class="card">
-<a href="category_books.php?category=Programming">
-<h3>💻 Programming Books</h3>
-<p>Java, Python, Web Development</p>
-</a>
-</div>
-
-<div class="card">
-<a href="category_books.php?category=Competitive">
-<h3>🧠 Competitive Exams</h3>
-<p>GATE, GRE, UPSC preparation</p>
-</a>
-</div>
-
-<div class="card">
-<a href="category_books.php?category=Magazines">
-<h3>📰 Magazines</h3>
-<p>Latest technology magazines</p>
-</a>
-</div>
-
-<div class="card">
-<a href="category_books.php?category=Journals">
-<h3>📘 Journals</h3>
-<p>Research publications</p>
-</a>
-</div>
-
-</div>
+<footer class="footer">
+    For queries contact: librarysupport@bvrit.ac.in<br>
+    <strong>B V Raju Institute of Technology</strong>
+</footer>
 
 </body>
 </html>

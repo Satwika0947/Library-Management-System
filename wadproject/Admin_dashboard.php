@@ -1,158 +1,120 @@
 <?php
-session_start();
+declare(strict_types=1);
 
-if(!isset($_SESSION['admin'])){
-header("Location: index.html");
-exit();
+require_once __DIR__ . '/db.php';
+$admin = require_admin();
+
+$totalBooks = (int)$pdo->query('SELECT COUNT(*) FROM books')->fetchColumn();
+$totalCopies = (int)$pdo->query('SELECT COALESCE(SUM(quantity), 0) FROM books')->fetchColumn();
+$totalUsers = (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+$pendingCount = (int)$pdo->query("SELECT COUNT(*) FROM book_requests WHERE status = 'Pending'")->fetchColumn();
+$approvedRows = $pdo->query("SELECT return_date, status FROM book_requests WHERE status = 'Approved'")->fetchAll();
+
+$issuedCount = count($approvedRows);
+$overdueCount = 0;
+foreach ($approvedRows as $r) {
+    if (compute_fine($r['return_date'], $r['status']) > 0) {
+        $overdueCount++;
+    }
 }
 ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Admin Dashboard</title>
-
-<style>
-body{
-    font-family: Arial;
-    margin:0;
-    background:#f4f6f9;
-}
-
-/* NAVBAR */
-.navbar{
-    background:#2c3e50;
-    padding:15px 30px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    color:white;
-}
-
-.left span{
-    font-size:20px;
-    font-weight:bold;
-}
-
-.right a{
-    color:white;
-    text-decoration:none;
-    font-size:16px;
-    margin-left:15px;
-}
-
-.right a:hover{
-    text-decoration:underline;
-}
-
-/* MAIN */
-.container{
-    padding:30px;
-    text-align:center;
-}
-
-h1{
-    margin-bottom:30px;
-}
-
-/* GRID */
-.grid{
-    display:flex;
-    justify-content:center;
-    flex-wrap:wrap;
-    gap:30px;
-}
-
-/* CARD */
-.card{
-    background:white;
-    padding:25px;
-    width:220px;
-    border-radius:10px;
-    box-shadow:0px 5px 15px rgba(0,0,0,0.1);
-    transition:0.3s;
-}
-
-.card:hover{
-    transform:translateY(-5px);
-}
-
-/* ICON */
-.card h3{
-    margin-bottom:10px;
-}
-
-/* BUTTON */
-.btn{
-    display:inline-block;
-    margin-top:10px;
-    padding:8px 15px;
-    background:#3498db;
-    color:white;
-    text-decoration:none;
-    border-radius:5px;
-}
-
-.btn:hover{
-    background:#2980b9;
-}
-
-/* DIFFERENT COLORS */
-.card:nth-child(1){border-top:5px solid #3498db;}
-.card:nth-child(2){border-top:5px solid #2ecc71;}
-.card:nth-child(3){border-top:5px solid #e67e22;}
-.card:nth-child(4){border-top:5px solid #9b59b6;}
-
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — Library Management System</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<div class="navbar">
-<div class="left">
-    <span><?php echo $_SESSION['admin']; ?></span>
-</div>
+<header class="navbar">
+    <a class="navbar-brand" href="Admin_dashboard.php">Library Admin Portal</a>
+    <nav class="navbar-links">
+        <span>Admin: <strong><?= e($admin) ?></strong></span>
+        <a href="about.php">About</a>
+        <a href="logout.php">Logout</a>
+    </nav>
+</header>
 
-<div class="right">
-<a href="about.php">
-<img src="about.jpg.jpeg" 
-     style="width:30px; height:30px; cursor:pointer;">
-</a>
-<a href="logout.php">Logout</a>
-</div>
-</div>
+<nav class="subnav">
+    <a class="active" href="Admin_dashboard.php">Dashboard</a>
+    <a href="books.php">Books</a>
+    <a href="users.php">Users</a>
+    <a href="issue_books.php">Requests</a>
+    <a href="book_status.php">Book Status</a>
+</nav>
 
-<div class="container">
-<h1>📊 Admin Dashboard</h1>
+<main class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>Admin Dashboard</h1>
+            <p>Live overview of catalog inventory, members, and circulation</p>
+        </div>
+    </div>
 
-<div class="grid">
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Book Titles</div>
+            <div class="stat-value"><?= $totalBooks ?></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Copies in Stock</div>
+            <div class="stat-value"><?= $totalCopies ?></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Registered Users</div>
+            <div class="stat-value"><?= $totalUsers ?></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Pending Requests</div>
+            <div class="stat-value"><?= $pendingCount ?></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Issued / Overdue</div>
+            <div class="stat-value"><?= $issuedCount ?> / <?= $overdueCount ?></div>
+        </div>
+    </div>
 
-<div class="card">
-<h3>📚 Books</h3>
-<p>Manage Library Books</p>
-<a class="btn" href="books.php">Open</a>
-</div>
+    <div class="card-grid">
+        <div class="card">
+            <div>
+                <h3>Books Inventory</h3>
+                <p>Browse the complete catalog and add new book titles or stock.</p>
+            </div>
+            <a class="btn btn-sm" href="books.php">Manage Books</a>
+        </div>
 
-<div class="card">
-<h3>👥 Users</h3>
-<p>View Registered Users</p>
-<a class="btn" href="users.php">Open</a>
-</div>
+        <div class="card">
+            <div>
+                <h3>Registered Users</h3>
+                <p>View student member profiles and contact details.</p>
+            </div>
+            <a class="btn btn-sm" href="users.php">View Users</a>
+        </div>
 
-<div class="card">
-<h3>📥 Requests</h3>
-<p>Approve Book Requests</p>
-<a class="btn" href="issue_books.php">Open</a>
-</div>
+        <div class="card">
+            <div>
+                <h3>Issue Requests</h3>
+                <p>Approve or reject pending borrow requests with stock validation.</p>
+            </div>
+            <a class="btn btn-sm" href="issue_books.php">Review Requests (<?= $pendingCount ?>)</a>
+        </div>
 
-<div class="card">
-<h3>🔄 Book Status</h3>
-<p>View Return Status</p>
-<a class="btn" href="book_status.php">Open</a>
-</div>
+        <div class="card">
+            <div>
+                <h3>Book Status &amp; Returns</h3>
+                <p>Monitor due dates, overdue fines, and mark books returned.</p>
+            </div>
+            <a class="btn btn-sm" href="book_status.php">Track Returns</a>
+        </div>
+    </div>
+</main>
 
-</div>
-
-</div>
+<footer class="footer">
+    For queries contact: librarysupport@bvrit.ac.in<br>
+    <strong>B V Raju Institute of Technology</strong>
+</footer>
 
 </body>
 </html>

@@ -1,52 +1,46 @@
 <?php
-session_start();
-include "db.php";
+declare(strict_types=1);
 
-$username = $_SESSION['user'];
-//$book_id = $_GET['id'];
-if(isset($_POST['book_id'])){
-    $book_id = $_POST['book_id'];
+require_once __DIR__ . '/db.php';
+$username = require_user();
+
+$bookId = 0;
+if (isset($_POST['book_id'])) {
+    $bookId = (int)$_POST['book_id'];
+} elseif (isset($_GET['id'])) {
+    $bookId = (int)$_GET['id'];
 }
-elseif(isset($_GET['id'])){
-    $book_id = $_GET['id'];
+
+if ($bookId <= 0) {
+    header('Location: my_books.php?msg=' . urlencode('Invalid book selected.') . '&type=error');
+    exit();
 }
-else{
-    die("Book ID missing");
+
+$bookStmt = $pdo->prepare('SELECT id, quantity FROM books WHERE id = ? LIMIT 1');
+$bookStmt->execute([$bookId]);
+$book = $bookStmt->fetch();
+
+if (!$book) {
+    header('Location: my_books.php?msg=' . urlencode('Book not found.') . '&type=error');
+    exit();
 }
-/* Check if request already exists */
+if ((int)$book['quantity'] <= 0) {
+    header('Location: my_books.php?msg=' . urlencode('This book is currently out of stock.') . '&type=error');
+    exit();
+}
 
-$check = "SELECT * FROM book_requests 
-WHERE book_id='$book_id' 
-AND username='$username'
-AND status IN ('Pending','Approved')";
+$check = $pdo->prepare(
+    "SELECT COUNT(*) FROM book_requests
+     WHERE book_id = ? AND username = ? AND status IN ('Pending', 'Approved')"
+);
+$check->execute([$bookId, $username]);
+if ((int)$check->fetchColumn() > 0) {
+    header('Location: my_books.php?msg=' . urlencode('You already have an active request for this book.') . '&type=error');
+    exit();
+}
 
-$result = mysqli_query($conn,$check);
+$insert = $pdo->prepare("INSERT INTO book_requests (username, book_id, status) VALUES (?, ?, 'Pending')");
+$insert->execute([$username, $bookId]);
 
-if(mysqli_num_rows($result) > 0){
-
-echo "<script>
-alert('You have already requested this book');
-window.location='login_dashboard.php';
-</script>";
-echo "Book ID: ".$book_id;
+header('Location: my_books.php?msg=' . urlencode('Book request submitted for admin approval.') . '&type=success');
 exit();
-
-}
-
-/* Insert request */
-
-$sql = "INSERT INTO book_requests(username,book_id,status)
-VALUES('$username','$book_id','Pending')";
-
-if(mysqli_query($conn,$sql)){
-
-echo "<script>
-alert('Book request sent to admin');
-window.location='my_books.php';
-</script>";
-
-}
-else{
-echo mysqli_error($conn);
-}
-?>

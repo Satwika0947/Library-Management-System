@@ -1,0 +1,12 @@
+# Protect sensitive files and set default directory index
+DirectoryIndex index.html index.php
+Options -Indexes
+
+<FilesMatch "\.(sql|sqlite|sqlite3|log|md)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^db\.php$ - [F,L]
+</IfModule>

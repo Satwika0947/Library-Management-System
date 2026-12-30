@@ -1,17 +1,23 @@
 <?php
-session_start();
-include "db.php";
+declare(strict_types=1);
 
-$id = $_GET['id'];
+require_once __DIR__ . '/db.php';
+$username = require_user();
 
-$sql = "UPDATE book_requests 
-SET status='Cancelled' 
-WHERE id='$id'";
+$id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
+if ($id <= 0) {
+    header('Location: my_books.php?msg=' . urlencode('Invalid request ID.') . '&type=error');
+    exit();
+}
 
-mysqli_query($conn,$sql);
+$stmt = $pdo->prepare(
+    "UPDATE book_requests SET status = 'Cancelled' WHERE id = ? AND username = ? AND status = 'Pending'"
+);
+$stmt->execute([$id, $username]);
 
-echo "<script>
-alert('Request cancelled successfully');
-window.location='my_books.php';
-</script>";
-?>
+if ($stmt->rowCount() > 0) {
+    header('Location: my_books.php?msg=' . urlencode('Request cancelled successfully.') . '&type=success');
+} else {
+    header('Location: my_books.php?msg=' . urlencode('Request could not be cancelled.') . '&type=error');
+}
+exit();

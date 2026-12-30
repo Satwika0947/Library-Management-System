@@ -1,20 +1,31 @@
 <?php
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+declare(strict_types=1);
 
-session_start();
-include "db.php";
+require_once __DIR__ . '/db.php';
 
-$username = $_POST['username'];
-$password = $_POST['password'];
-
-$sql = "SELECT * FROM admin WHERE username='$username' AND password='$password'";
-$result = mysqli_query($conn, $sql);
-
-if(mysqli_num_rows($result) > 0){
-    $_SESSION['admin'] = $username;
-    header("Location: Admin_dashboard.php");
-} else {
-    echo "Invalid Login";
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: index.html?view=adminLogin');
+    exit();
 }
-?>
+
+$username = trim($_POST['username'] ?? '');
+$password = (string)($_POST['password'] ?? '');
+
+if ($username === '' || $password === '') {
+    header('Location: index.html?view=adminLogin&msg=' . urlencode('Please enter username and password.'));
+    exit();
+}
+
+$stmt = $pdo->prepare('SELECT username, password FROM admin WHERE username = ? LIMIT 1');
+$stmt->execute([$username]);
+$admin = $stmt->fetch();
+
+if ($admin && password_verify($password, $admin['password'])) {
+    session_regenerate_id(true);
+    $_SESSION['admin'] = $admin['username'];
+    header('Location: Admin_dashboard.php');
+    exit();
+}
+
+header('Location: index.html?view=adminLogin&msg=' . urlencode('Invalid admin credentials.'));
+exit();

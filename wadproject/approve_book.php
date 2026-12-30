@@ -1,35 +1,66 @@
 <?php
+declare(strict_types=1);
 
-include "db.php";
+require_once __DIR__ . '/db.php';
+require_admin();
 
-$id = $_GET['id'];
+$id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
+$action = ($_POST['action'] ?? 'approve') === 'reject' ? 'reject' : 'approve';
 
-/* Get book id */
+if ($id <= 0) {
+    header('Location: issue_books.php?msg=' . urlencode('Invalid request ID.') . '&type=error');
+    exit();
+}
 
-$get = "SELECT book_id FROM book_requests WHERE id='$id'";
-$result = mysqli_query($conn,$get);
-$row = mysqli_fetch_assoc($result);
+try {
+    $pdo->beginTransaction();
 
-$book_id = $row['book_id'];
+    $reqStmt = $pdo->prepare('SELECT id, book_id, status FROM book_requests WHERE id = ? LIMIT 1');
+    $reqStmt->execute([$id]);
+    $req = $reqStmt->fetch();
 
-/* Update request status */
+    if (!$req || $req['status'] !== 'Pending') {
+        $pdo->rollBack();
+        header('Location: issue_books.php?msg=' . urlencode('Request is no longer pending.') . '&type=error');
+        exit();
+    }
 
-$update = "UPDATE book_requests
-SET status='Approved',
-issue_date = CURDATE(),
-return_date = DATE_ADD(CURDATE(), INTERVAL 30 DAY)
-WHERE id='$id'";
+    if ($action === 'reject') {
+        $upd = $pdo->prepare("UPDATE book_requests SET status = 'Rejected' WHERE id = ?");
+        $upd->execute([$id]);
+        $pdo->commit();
+        header('Location: issue_books.php?msg=' . urlencode('Request rejected.') . '&type=success');
+        exit();
+    }
 
-mysqli_query($conn,$update);
+    $bookStmt = $pdo->prepare('SELECT quantity FROM books WHERE id = ? LIMIT 1');
+    $bookStmt->execute([(int)$req['book_id']]);
+    $book = $bookStmt->fetch();
 
-/* Reduce book quantity */
+    if (!$book || (int)$book['quantity'] <= 0) {
+        $pdo->rollBack();
+        header('Location: issue_books.php?msg=' . urlencode('Cannot approve: book is out of stock.') . '&type=error');
+        exit();
+    }
 
-$qty = "UPDATE books
-SET quantity = quantity - 1
-WHERE id='$book_id'";
+    $issueDate = date('Y-m-d');
+    $returnDate = date('Y-m-d', strtotime('+30 days'));
 
-mysqli_query($conn,$qty);
+    $updReq = $pdo->prepare(
+        "UPDATE book_requests SET status = 'Approved', issue_date = ?, return_date = ? WHERE id = ?"
+    );
+    $updReq->execute([$issueDate, $returnDate, $id]);
 
-header("Location: issue_books.php");
+    $updQty = $pdo->prepare('UPDATE books SET quantity = quantity - 1 WHERE id = ?');
+    $updQty->execute([(int)$req['book_id']]);
 
-?>
+    $pdo->commit();
+    header('Location: issue_books.php?msg=' . urlencode('Request approved and book issued.') . '&type=success');
+    exit();
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    header('Location: issue_books.php?msg=' . urlencode('Failed to process request.') . '&type=error');
+    exit();
+}

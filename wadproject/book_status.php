@@ -1,117 +1,119 @@
 <?php
-session_start();
-include "db.php";
+declare(strict_types=1);
 
-$sql="SELECT 
-book_requests.id,
-book_requests.username,
-books.book_name,
-book_requests.status,
-book_requests.issue_date,
-book_requests.return_date,
+require_once __DIR__ . '/db.php';
+$admin = require_admin();
 
-CASE 
-WHEN CURDATE() <= book_requests.return_date THEN '-'
-ELSE DATEDIFF(CURDATE(), book_requests.return_date)
-END AS fine
+$msg = trim($_GET['msg'] ?? '');
+$msgType = ($_GET['type'] ?? '') === 'success' ? 'alert-success' : 'alert-error';
 
-FROM book_requests
-
-JOIN books
-ON book_requests.book_id = books.id";
-
-$result=mysqli_query($conn,$sql);
+$rows = $pdo->query(
+    'SELECT br.id, br.username, b.book_name, br.status, br.issue_date, br.return_date
+     FROM book_requests br
+     JOIN books b ON br.book_id = b.id
+     ORDER BY br.id DESC'
+)->fetchAll();
 ?>
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Book Status</title>
-
-<style>
-
-body{
-font-family:Arial;
-background:#f4f4f4;
-}
-
-table{
-border-collapse:collapse;
-width:90%;
-margin:auto;
-background:white;
-}
-
-th,td{
-padding:10px;
-text-align:center;
-border:1px solid #ccc;
-}
-
-h2{
-text-align:center;
-}
-
-button{
-padding:5px 10px;
-cursor:pointer;
-}
-
-</style>
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Status — Library Management System</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<h2>Books Status</h2>
+<header class="navbar">
+    <a class="navbar-brand" href="Admin_dashboard.php">Library Admin Portal</a>
+    <nav class="navbar-links">
+        <span>Admin: <strong><?= e($admin) ?></strong></span>
+        <a href="logout.php">Logout</a>
+    </nav>
+</header>
 
-<table>
+<nav class="subnav">
+    <a href="Admin_dashboard.php">Dashboard</a>
+    <a href="books.php">Books</a>
+    <a href="users.php">Users</a>
+    <a href="issue_books.php">Requests</a>
+    <a class="active" href="book_status.php">Book Status</a>
+</nav>
 
-<tr>
-<th>ID</th>
-<th>User</th>
-<th>Book</th>
-<th>Status</th>
-<th>Issue Date</th>
-<th>Return Date</th>
-<th>Fine</th>
-<th>Action</th>
-</tr>
+<main class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>Book Status &amp; Returns</h1>
+            <p>Track issued books, due dates, and ₹1/day overdue fines</p>
+        </div>
+    </div>
 
-<?php
+    <?php if ($msg !== ''): ?>
+        <div class="alert <?= $msgType ?>"><?= e($msg) ?></div>
+    <?php endif; ?>
 
-while($row=mysqli_fetch_assoc($result)){
+    <div class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Book</th>
+                        <th>Status</th>
+                        <th>Issue Date</th>
+                        <th>Due Date</th>
+                        <th>Fine</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($rows)): ?>
+                        <tr><td colspan="8" class="empty-row">No circulation records yet.</td></tr>
+                    <?php else: ?>
+                        <?php foreach ($rows as $row): ?>
+                            <?php
+                            $status = (string)$row['status'];
+                            $fineInt = compute_fine($row['return_date'], $status);
+                            $badgeClass = $fineInt > 0 ? 'badge-overdue' : 'badge-' . strtolower($status);
+                            ?>
+                            <tr>
+                                <td><?= (int)$row['id'] ?></td>
+                                <td><?= e($row['username']) ?></td>
+                                <td><?= e($row['book_name']) ?></td>
+                                <td><span class="badge <?= e($badgeClass) ?>"><?= $fineInt > 0 ? 'Overdue' : e($status) ?></span></td>
+                                <td><?= e($row['issue_date'] ?: '-') ?></td>
+                                <td><?= e($row['return_date'] ?: '-') ?></td>
+                                <td>
+                                    <?php if ($fineInt > 0): ?>
+                                        <span class="fine-text">₹<?= $fineInt ?></span>
+                                    <?php else: ?>
+                                        -
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ($status === 'Approved'): ?>
+                                        <form action="return_book.php" method="POST" style="margin:0;">
+                                            <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                                            <button type="submit" class="btn btn-sm">Mark Returned</button>
+                                        </form>
+                                    <?php else: ?>
+                                        -
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
 
-echo "<tr>
-
-<td>".$row['id']."</td>
-<td>".$row['username']."</td>
-<td>".$row['book_name']."</td>
-<td>".$row['status']."</td>
-<td>".$row['issue_date']."</td>
-<td>".$row['return_date']."</td>
-<td>".$row['fine']."</td>
-
-<td>";
-
-if($row['status']=="Approved"){
-echo "<a href='return_book.php?id=".$row['id']."'>
-<button>Returned</button>
-</a>";
-}
-else{
-echo "-";
-}
-
-echo "</td>
-
-</tr>";
-
-}
-
-?>
-
-</table>
+<footer class="footer">
+    For queries contact: librarysupport@bvrit.ac.in<br>
+    <strong>B V Raju Institute of Technology</strong>
+</footer>
 
 </body>
 </html>

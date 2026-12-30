@@ -1,191 +1,119 @@
 <?php
-session_start();
-include "db.php";
+declare(strict_types=1);
 
-$username = $_SESSION['user'];
+require_once __DIR__ . '/db.php';
+$username = require_user();
 
-$sql = "SELECT 
-book_requests.id,
-books.book_name,
-book_requests.status,
-book_requests.issue_date,
-book_requests.return_date,
+$msg = trim($_GET['msg'] ?? '');
+$msgType = ($_GET['type'] ?? '') === 'success' ? 'alert-success' : 'alert-error';
 
-CASE 
-WHEN book_requests.return_date IS NULL THEN NULL
-WHEN CURDATE() <= book_requests.return_date THEN NULL
-ELSE DATEDIFF(CURDATE(), book_requests.return_date)
-END AS fine
-
-FROM book_requests
-
-JOIN books 
-ON book_requests.book_id = books.id
-
-WHERE username='$username'";
-
-$result = mysqli_query($conn,$sql);
+$stmt = $pdo->prepare(
+    'SELECT br.id, b.book_name, b.author, br.status, br.issue_date, br.return_date
+     FROM book_requests br
+     JOIN books b ON br.book_id = b.id
+     WHERE br.username = ?
+     ORDER BY br.id DESC'
+);
+$stmt->execute([$username]);
+$requests = $stmt->fetchAll();
 ?>
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>My Books</title>
-
-<style>
-body{
-    font-family: Arial;
-    margin:0;
-    background: linear-gradient(135deg,#667eea,#764ba2);
-}
-
-/* NAVBAR */
-.navbar{
-    background: rgba(0,0,0,0.3);
-    color:white;
-    padding:15px 30px;
-    display:flex;
-    justify-content:space-between;
-}
-
-.navbar a{
-    color:white;
-    text-decoration:none;
-}
-
-/* CONTAINER */
-.container{
-    width:90%;
-    margin:40px auto;
-    background:white;
-    padding:25px;
-    border-radius:10px;
-    box-shadow:0px 10px 25px rgba(0,0,0,0.2);
-}
-
-/* TITLE */
-h2{
-    text-align:center;
-    margin-bottom:20px;
-}
-
-/* TABLE */
-table{
-    width:100%;
-    border-collapse:collapse;
-}
-
-th{
-    background:#34495e;
-    color:white;
-    padding:12px;
-}
-
-td{
-    padding:10px;
-    text-align:center;
-    border-bottom:1px solid #ddd;
-}
-
-tr:hover{
-    background:#f1f1f1;
-}
-
-/* STATUS COLORS */
-.pending{
-    color:orange;
-    font-weight:bold;
-}
-
-.approved{
-    color:green;
-    font-weight:bold;
-}
-
-.returned{
-    color:red;
-    font-weight:bold;
-}
-
-/* BUTTON */
-button{
-    padding:6px 12px;
-    cursor:pointer;
-    background:#e74c3c;
-    color:white;
-    border:none;
-    border-radius:5px;
-}
-
-button:hover{
-    background:#c0392b;
-}
-</style>
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Books — Library Management System</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<div class="navbar">
-    <div>📚 My Books</div>
-    <div><a href="login_dashboard.php">Home</a></div>
-</div>
+<header class="navbar">
+    <a class="navbar-brand" href="login_dashboard.php">Library Management System</a>
+    <nav class="navbar-links">
+        <a href="login_dashboard.php">Dashboard</a>
+        <a href="books.php">All Books</a>
+        <a class="active" href="my_books.php">My Books</a>
+        <a href="logout.php">Logout</a>
+    </nav>
+</header>
 
-<div class="container">
+<main class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>My Books &amp; Requests</h1>
+            <p>Signed in as <?= e($username) ?> · Standard loan period is 30 days (₹1/day overdue fine)</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" href="login_dashboard.php">Browse Categories</a>
+    </div>
 
-<h2>Your Books</h2>
+    <?php if ($msg !== ''): ?>
+        <div class="alert <?= $msgType ?>"><?= e($msg) ?></div>
+    <?php endif; ?>
 
-<table>
+    <div class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Book</th>
+                        <th>Author</th>
+                        <th>Status</th>
+                        <th>Issue Date</th>
+                        <th>Due Date</th>
+                        <th>Fine</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($requests)): ?>
+                        <tr><td colspan="7" class="empty-row">You have not requested any books yet.</td></tr>
+                    <?php else: ?>
+                        <?php foreach ($requests as $row): ?>
+                            <?php
+                            $status = (string)$row['status'];
+                            $fineInt = compute_fine($row['return_date'], $status);
+                            $badgeClass = 'badge-' . strtolower($status);
+                            if ($fineInt > 0) {
+                                $badgeClass = 'badge-overdue';
+                            }
+                            ?>
+                            <tr>
+                                <td><?= e($row['book_name']) ?></td>
+                                <td><?= e($row['author']) ?></td>
+                                <td><span class="badge <?= e($badgeClass) ?>"><?= $fineInt > 0 ? 'Overdue' : e($status) ?></span></td>
+                                <td><?= e($row['issue_date'] ?: '-') ?></td>
+                                <td><?= e($row['return_date'] ?: '-') ?></td>
+                                <td>
+                                    <?php if ($fineInt > 0): ?>
+                                        <span class="fine-text">₹<?= $fineInt ?></span>
+                                    <?php else: ?>
+                                        -
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ($status === 'Pending'): ?>
+                                        <form action="cancel_request.php" method="POST" style="margin:0;"
+                                              onsubmit="return confirm('Cancel this book request?');">
+                                            <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                                            <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                                        </form>
+                                    <?php else: ?>
+                                        -
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
 
-<tr>
-<th>Book</th>
-<th>Status</th>
-<th>Issue Date</th>
-<th>Return Date</th>
-<th>Fine</th>
-<th>Action</th>
-</tr>
-
-<?php
-
-while($row = mysqli_fetch_assoc($result)){
-
-$fine = ($row['fine'] === NULL) ? "-" : "₹".$row['fine'];
-
-/* STATUS CLASS */
-$statusClass = strtolower($row['status']);
-
-echo "<tr>";
-
-echo "<td>".$row['book_name']."</td>";
-echo "<td class='$statusClass'>".$row['status']."</td>";
-echo "<td>".$row['issue_date']."</td>";
-echo "<td>".$row['return_date']."</td>";
-echo "<td>".$fine."</td>";
-
-echo "<td>";
-
-if($row['status'] == 'Pending'){
-echo "<a href='cancel_request.php?id=".$row['id']."' 
-onclick=\"return confirm('Are you sure you want to cancel this request?');\">
-<button>Cancel</button>
-</a>";
-}
-else{
-echo "-";
-}
-
-echo "</td>";
-
-echo "</tr>";
-
-}
-
-?>
-
-</table>
-
-</div>
+<footer class="footer">
+    For queries contact: librarysupport@bvrit.ac.in<br>
+    <strong>B V Raju Institute of Technology</strong>
+</footer>
 
 </body>
 </html>

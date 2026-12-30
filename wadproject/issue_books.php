@@ -1,170 +1,115 @@
 <?php
-session_start();
-include "db.php";
+declare(strict_types=1);
 
-$sql="SELECT book_requests.id,
-books.book_name,
-book_requests.username,
-book_requests.status
-FROM book_requests
-JOIN books 
-ON book_requests.book_id = books.id";
+require_once __DIR__ . '/db.php';
+$admin = require_admin();
 
-$result = mysqli_query($conn,$sql) or die(mysqli_error($conn));
+$msg = trim($_GET['msg'] ?? '');
+$msgType = ($_GET['type'] ?? '') === 'success' ? 'alert-success' : 'alert-error';
+
+$requests = $pdo->query(
+    'SELECT br.id, b.book_name, b.quantity, br.username, br.status
+     FROM book_requests br
+     JOIN books b ON br.book_id = b.id
+     ORDER BY CASE WHEN br.status = \'Pending\' THEN 0 ELSE 1 END, br.id DESC'
+)->fetchAll();
 ?>
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Issue Books</title>
-
-<style>
-body {
-    font-family: Arial;
-    margin: 0;
-    background: #f4f6f9;
-}
-
-/* HEADER */
-.header {
-    background: #2c3e50;
-    color: white;
-    padding: 15px;
-    text-align: center;
-}
-
-/* NAVBAR */
-.nav {
-    background: #34495e;
-    padding: 10px;
-    text-align: center;
-}
-
-.nav a {
-    color: white;
-    margin: 10px;
-    text-decoration: none;
-    font-weight: bold;
-}
-
-.nav a:hover {
-    text-decoration: underline;
-}
-
-/* CONTENT */
-.container {
-    padding: 20px;
-}
-
-h2 {
-    text-align: center;
-}
-
-/* TABLE */
-table {
-    width: 90%;
-    margin: auto;
-    border-collapse: collapse;
-    background: white;
-    box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
-}
-
-th {
-    background: #8e44ad;
-    color: white;
-    padding: 12px;
-}
-
-td {
-    padding: 10px;
-    text-align: center;
-    border-bottom: 1px solid #ddd;
-}
-
-tr:hover {
-    background: #f1f1f1;
-}
-
-/* BUTTON */
-.btn {
-    padding: 5px 10px;
-    background: #2ecc71;
-    color: white;
-    text-decoration: none;
-    border-radius: 5px;
-}
-
-.btn:hover {
-    background: #27ae60;
-}
-
-/* STATUS COLORS */
-.pending {
-    color: orange;
-    font-weight: bold;
-}
-
-.approved {
-    color: green;
-    font-weight: bold;
-}
-</style>
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Requests — Library Management System</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<div class="header">
-    <h1>📚 Admin Dashboard</h1>
-    <p>Book Requests</p>
-</div>
+<header class="navbar">
+    <a class="navbar-brand" href="Admin_dashboard.php">Library Admin Portal</a>
+    <nav class="navbar-links">
+        <span>Admin: <strong><?= e($admin) ?></strong></span>
+        <a href="logout.php">Logout</a>
+    </nav>
+</header>
 
-<div class="nav">
+<nav class="subnav">
     <a href="Admin_dashboard.php">Dashboard</a>
     <a href="books.php">Books</a>
     <a href="users.php">Users</a>
-    <a href="issue_books.php">Requests</a>
-    <a href="logout.php">Logout</a>
-</div>
+    <a class="active" href="issue_books.php">Requests</a>
+    <a href="book_status.php">Book Status</a>
+</nav>
 
-<div class="container">
-    <h2>Pending Book Requests</h2>
+<main class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>Book Requests</h1>
+            <p>Approve pending requests to issue books for 30 days, or reject if unavailable</p>
+        </div>
+    </div>
 
-    <table>
-        <tr>
-            <th>ID</th>
-            <th>User</th>
-            <th>Book</th>
-            <th>Status</th>
-            <th>Action</th>
-        </tr>
+    <?php if ($msg !== ''): ?>
+        <div class="alert <?= $msgType ?>"><?= e($msg) ?></div>
+    <?php endif; ?>
 
-        <?php
-        while($row=mysqli_fetch_assoc($result)){
+    <div class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Book</th>
+                        <th>Stock</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($requests)): ?>
+                        <tr><td colspan="6" class="empty-row">No book requests found.</td></tr>
+                    <?php else: ?>
+                        <?php foreach ($requests as $row): ?>
+                            <?php $status = (string)$row['status']; ?>
+                            <tr>
+                                <td><?= (int)$row['id'] ?></td>
+                                <td><?= e($row['username']) ?></td>
+                                <td><?= e($row['book_name']) ?></td>
+                                <td><?= (int)$row['quantity'] ?></td>
+                                <td><span class="badge badge-<?= e(strtolower($status)) ?>"><?= e($status) ?></span></td>
+                                <td>
+                                    <?php if ($status === 'Pending'): ?>
+                                        <div class="actions-cell">
+                                            <form action="approve_book.php" method="POST">
+                                                <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                                                <input type="hidden" name="action" value="approve">
+                                                <button type="submit" class="btn btn-success btn-sm"
+                                                    <?= (int)$row['quantity'] <= 0 ? 'disabled' : '' ?>>Approve</button>
+                                            </form>
+                                            <form action="approve_book.php" method="POST"
+                                                  onsubmit="return confirm('Reject this request?');">
+                                                <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                                                <input type="hidden" name="action" value="reject">
+                                                <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                                            </form>
+                                        </div>
+                                    <?php else: ?>
+                                        -
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
 
-            $statusClass = ($row['status']=="Pending") ? "pending" : "approved";
-
-            echo "<tr>";
-
-            echo "<td>".$row['id']."</td>";
-            echo "<td>".$row['username']."</td>";
-            echo "<td>".$row['book_name']."</td>";
-            echo "<td class='$statusClass'>".$row['status']."</td>";
-
-            echo "<td>";
-
-            if($row['status']=="Pending"){
-                echo "<a class='btn' href='approve_book.php?id=".$row['id']."'>Approve</a>";
-            } else {
-                echo "-";
-            }
-
-            echo "</td>";
-            echo "</tr>";
-        }
-        ?>
-    </table>
-</div>
+<footer class="footer">
+    For queries contact: librarysupport@bvrit.ac.in<br>
+    <strong>B V Raju Institute of Technology</strong>
+</footer>
 
 </body>
 </html>

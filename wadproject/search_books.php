@@ -1,42 +1,62 @@
 <?php
+declare(strict_types=1);
 
-include "db.php";
+require_once __DIR__ . '/db.php';
+require_auth();
 
-$search = isset($_GET['search']) ? $_GET['search'] : "";
-$category = isset($_GET['category']) ? $_GET['category'] : "";
+$search = trim($_GET['search'] ?? '');
+$category = trim($_GET['category'] ?? '');
+$like = '%' . $search . '%';
 
-$sql = "SELECT * FROM books 
-        WHERE category='$category' 
-        AND (book_name LIKE '%$search%' 
-        OR author LIKE '%$search%')";
-
-$result = mysqli_query($conn,$sql);
-
-while($row = mysqli_fetch_assoc($result)){
-
-echo "<tr>";
-
-echo "<td>".$row['id']."</td>";
-
-echo "<td>".$row['book_name']."</td>";
-
-echo "<td>".$row['author']."</td>";
-
-echo "<td>".$row['quantity']."</td>";
-
-echo "<td>";
-
-if($row['quantity'] > 0){
-echo "<a href='request_book.php?id=".$row['id']."'>Request Book</a>";
-}
-else{
-echo "Out of Stock";
+if ($category !== '' && in_array($category, allowed_categories(), true)) {
+    $stmt = $pdo->prepare(
+        'SELECT id, book_name, author, quantity
+         FROM books
+         WHERE category = ? AND (book_name LIKE ? OR author LIKE ?)
+         ORDER BY book_name ASC'
+    );
+    $stmt->execute([$category, $like, $like]);
+} else {
+    $stmt = $pdo->prepare(
+        'SELECT id, book_name, author, quantity
+         FROM books
+         WHERE book_name LIKE ? OR author LIKE ?
+         ORDER BY book_name ASC'
+    );
+    $stmt->execute([$like, $like]);
 }
 
-echo "</td>";
+$books = $stmt->fetchAll();
 
-echo "</tr>";
-
+if (empty($books)) {
+    echo '<tr><td colspan="5" class="empty-row">No matching books found.</td></tr>';
+    exit();
 }
 
-?>
+foreach ($books as $row) {
+    $id = (int)$row['id'];
+    $qty = (int)$row['quantity'];
+    if ($qty > 2) {
+        $badge = '<span class="badge badge-available">' . $qty . ' available</span>';
+    } elseif ($qty > 0) {
+        $badge = '<span class="badge badge-low">' . $qty . ' left</span>';
+    } else {
+        $badge = '<span class="badge badge-out">Out of Stock</span>';
+    }
+
+    if ($qty > 0) {
+        $action = '<form action="request_book.php" method="POST" style="margin:0;">'
+            . '<input type="hidden" name="book_id" value="' . $id . '">'
+            . '<button type="submit" class="btn btn-sm">Request</button></form>';
+    } else {
+        $action = '<button type="button" class="btn btn-sm" disabled>Unavailable</button>';
+    }
+
+    echo '<tr>'
+        . '<td>' . $id . '</td>'
+        . '<td>' . e($row['book_name']) . '</td>'
+        . '<td>' . e($row['author']) . '</td>'
+        . '<td>' . $badge . '</td>'
+        . '<td>' . $action . '</td>'
+        . '</tr>';
+}

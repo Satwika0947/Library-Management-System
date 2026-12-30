@@ -1,185 +1,188 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Library Management System</title>
-
-    <!-- Link CSS -->
     <link rel="stylesheet" href="style.css">
-
-    <!-- Link JS -->
     <script src="script.js" defer></script>
 </head>
-
 <body>
 
-<div class="header" 
-     style="display:flex; align-items:center; justify-content:space-between; 
-            padding:24px 9px; background:#1d2935; color:white; font-size:24px;">
-
-    <!-- LEFT: Time -->
-    <div style="font-size:22px; font-weight:bold;">
-        Time: 9:30am - 6pm
+<header class="header">
+    <a class="header-brand" href="index.html">Library Management System</a>
+    <div class="header-hours">Open Hours: 9:30 AM – 6:00 PM</div>
+    <div class="header-actions">
+        <a href="about.php">About</a>
     </div>
-
-    <!-- CENTER: Title -->
-    <div style="position:absolute; left:50%; transform:translateX(-50%); 
-                font-size:32px; font-weight:bold;">
-        Library Management System
-    </div>
-
-    <!-- RIGHT: About Icon -->
-    <a href="about.php">
-    <img src="about.jpg.jpeg" 
-         alt="About"
-         style="width:30px; height:30px; cursor:pointer;">
-    </a>
-</div>
-
+</header>
 
 <!-- HOME PAGE -->
-<div class="home-container" id="home">
+<main class="home-container" id="home">
+    <div class="hero-text">
+        <h1>Digital Library Portal</h1>
+        <p>Browse books by category, request issues online, track due dates, and manage library inventory in one place.</p>
+    </div>
+
     <div class="login-boxes">
         <div class="login-box">
-            <div class="logo">👩‍🎓</div>
-            <button onclick="showPage('login')">User Login</button>
+            <h3>Student / User</h3>
+            <p>Search catalog, request books, and track return dates and fines.</p>
+            <button type="button" class="btn" onclick="showPage('login')">User Login</button>
         </div>
 
         <div class="login-box">
-            <div class="logo">👨‍💼</div>
-            <button onclick="showPage('adminLogin')">Admin Login</button>
+            <h3>Administrator</h3>
+            <p>Manage books, approve or reject requests, and monitor returns.</p>
+            <button type="button" class="btn" onclick="showPage('adminLogin')">Admin Login</button>
         </div>
     </div>
-</div>
+
+    <div class="demo-note">
+        <strong>Demo Accounts:</strong>
+        Student — <code>student1</code> / <code>Student@123</code>
+        &nbsp;|&nbsp;
+        Admin — <code>admin</code> / <code>Admin@123</code>
+    </div>
+</main>
 
 <!-- ADMIN LOGIN -->
-<div class="admin-bg hide" id="adminLogin">
-    <div class="container">
+<section class="auth-bg hide" id="adminLogin">
+    <div class="form-card">
         <h2>Admin Login</h2>
+        <p class="subtitle">Sign in to manage books, users, and issue requests.</p>
         <form action="admin_login.php" method="POST">
-        <label>Username:</label>
-        <input type="text" id="adminUsername" name="username">
-        <label>Password:</label>
-        <input type="password" id="adminPassword" name="password">
-        <!--<button class="full-btn" onclick="adminLogin()">Login</button>-->
-        <button class="full-btn" type="submit">Login</button>
+            <label for="adminUsername">Username</label>
+            <input type="text" id="adminUsername" name="username" required autocomplete="username">
+
+            <label for="adminPassword">Password</label>
+            <input type="password" id="adminPassword" name="password" required autocomplete="current-password">
+
+            <button class="full-btn" type="submit">Sign In</button>
         </form>
-        <div class="link"><a onclick="showPage('home')">Back</a></div>
+        <div class="link"><a onclick="showPage('home')">Back to Home</a></div>
     </div>
-</div>
+</section>
 
-<!-<!-- USER LOGIN -->
-<div class="login-bg hide" id="login">
-    <div class="container">
+<!-- USER LOGIN -->
+<section class="auth-bg hide" id="login">
+    <div class="form-card">
         <h2>User Login</h2>
-
+        <p class="subtitle">Sign in with your username or email address.</p>
         <form action="login.php" method="POST">
+            <label for="loginuser">Username or Email</label>
+            <input type="text" id="loginuser" name="username" required autocomplete="username">
 
-        <label>Username or Email:</label>
-        <input type="text" id="loginuser" name="username">
+            <label for="loginpass">Password</label>
+            <input type="password" id="loginpass" name="password" required autocomplete="current-password">
 
-        <label>Password:</label>
-        <input type="password" id="loginpass" name="password">
+            <div class="right">
+                <a onclick="showPage('forgot')">Forgot password?</a>
+            </div>
 
-        <div class="right">
-            <a onclick="showPage('forgot')">Forgot password?</a>
-        </div>
-
-        <button type="submit" class="full-btn">Login</button>
-
+            <button type="submit" class="full-btn">Sign In</button>
         </form>
 
         <div class="link">
-            New user? <a onclick="showPage('signup')">Register here</a>
+            New user? <a onclick="showPage('signup')">Create an account</a>
+            &nbsp;·&nbsp;
+            <a onclick="showPage('home')">Back</a>
         </div>
     </div>
-</div>
-
-   
+</section>
 
 <!-- USER SIGNUP -->
-<div class="signup-bg hide" id="signup">
-    <div class="container">
-        <h2>SignUp</h2>
-        <label>Full Name:</label>
-        <input type="text" id="fullname">
+<section class="auth-bg hide" id="signup">
+    <div class="form-card">
+        <h2>Create Account</h2>
+        <p class="subtitle">Register as a library member. OTP is simulated in demo mode.</p>
 
-        <label>Email:</label>
-        <input type="text" id="signupEmail">
+        <label for="fullname">Full Name</label>
+        <input type="text" id="fullname" placeholder="e.g. Aarav Sharma">
 
-        <label>Age:</label>
-        <input type="number" id="signupAge" min="10">
+        <label for="signupEmail">Email</label>
+        <input type="email" id="signupEmail" placeholder="name@example.com">
 
-        <!-- GENDER ADDED -->
-        <label>Gender:</label>
+        <label for="signupAge">Age</label>
+        <input type="number" id="signupAge" min="10" max="100">
+
+        <label for="signupGender">Gender</label>
         <select id="signupGender">
             <option value="">Select Gender</option>
             <option value="Male">Male</option>
             <option value="Female">Female</option>
             <option value="Other">Other</option>
-        </select><br><br>
+        </select>
 
-        <label>Username:</label>
-        <input type="text" id="suUsername">
+        <label for="suUsername">Username</label>
+        <input type="text" id="suUsername" placeholder="Min 5 characters">
 
-        <label>Password:</label>
-        <input type="password" id="suPassword" name="password">
+        <label for="suPassword">Password</label>
+        <input type="password" id="suPassword" placeholder="Min 6 chars + special symbol">
 
-        <label>Confirm Password:</label>
-        <input type="password" id="suConfirmPassword" name="password">
+        <label for="suConfirmPassword">Confirm Password</label>
+        <input type="password" id="suConfirmPassword">
+        <p id="passMsg" class="fine-text" style="display:none; font-size:0.84rem; margin:0.35rem 0 0;">Passwords do not match.</p>
 
-        <p id="passMsg" style="color:red; display:none;">Passwords do not match!</p>
-
-        <label>Phone No:</label>
-        <input type="text" id="signupPhone" value="+91" oninput="formatIndianPhone(this)">
-
-        <button class="small-btn" onclick="sendSignupOTP()">Send OTP</button>
+        <label for="signupPhone">Phone Number</label>
+        <div class="inline-row">
+            <input type="text" id="signupPhone" value="+91" oninput="formatIndianPhone(this)">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="sendSignupOTP()">Send OTP</button>
+        </div>
 
         <div id="signupOtpDiv" style="display:none;">
-            <label>Enter OTP:</label>
-            <input type="text" id="signupOtp">
+            <label for="signupOtp">Enter Demo OTP</label>
+            <input type="text" id="signupOtp" maxlength="6">
         </div>
 
-        <button class="full-btn" onclick="signup()">SignUp</button>
+        <button type="button" class="full-btn" onclick="signup()">Register</button>
 
         <div class="link">
-            Already a member? <a onclick="showPage('login')">Login here</a>
+            Already registered? <a onclick="showPage('login')">Sign in</a>
+            &nbsp;·&nbsp;
+            <a onclick="showPage('home')">Back</a>
         </div>
     </div>
-</div>
+</section>
 
 <!-- FORGOT PASSWORD -->
-<div class="forget-bg hide" id="forgot">
-    <div class="container">
-        <h2>Forgot Password</h2>
+<section class="auth-bg hide" id="forgot">
+    <div class="form-card">
+        <h2>Reset Password</h2>
+        <p class="subtitle">Verify your registered phone number using a demo OTP.</p>
 
-        <label>Phone No:</label>
-        <input type="text" id="fphone" value="+91" oninput="formatIndianPhone(this)">
-
-        <button class="small-btn" onclick="sendForgotOTP()">Send OTP</button>
+        <label for="fphone">Phone Number</label>
+        <div class="inline-row">
+            <input type="text" id="fphone" value="+91" oninput="formatIndianPhone(this)">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="sendForgotOTP()">Send OTP</button>
+        </div>
 
         <div id="otpDiv" style="display:none;">
-            <label>Enter OTP:</label>
-            <input type="text" id="forgotOtp">
-            <button class="small-btn" onclick="verifyForgotOtp()">Verify OTP</button>
+            <label for="forgotOtp">Enter OTP</label>
+            <div class="inline-row">
+                <input type="text" id="forgotOtp" maxlength="6">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="verifyForgotOtp()">Verify</button>
+            </div>
         </div>
 
         <div id="resetDiv" style="display:none;">
-            <label>New Password:</label>
-            <input type="password" id="newpass">
+            <label for="newpass">New Password</label>
+            <input type="password" id="newpass" placeholder="Min 6 chars + special symbol">
 
-            <label>Confirm Password:</label>
+            <label for="confirmpass">Confirm Password</label>
             <input type="password" id="confirmpass">
 
-            <button class="full-btn" onclick="resetPassword()">Reset Password</button>
+            <button type="button" class="full-btn" onclick="resetPassword()">Update Password</button>
         </div>
-    </div>
-</div>
 
-<!-- FOOTER -->
-<div class="footer">
-    For any queries contact: librarysupport@bvrit.ac.in<br>
-    <b>B V Raju Institute of Technology</b>
-</div>
+        <div class="link"><a onclick="showPage('login')">Back to User Login</a></div>
+    </div>
+</section>
+
+<footer class="footer">
+    For queries contact: librarysupport@bvrit.ac.in<br>
+    <strong>B V Raju Institute of Technology</strong>
+</footer>
 
 </body>
 </html>

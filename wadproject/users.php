@@ -1,131 +1,88 @@
 <?php
-session_start();
-include "db.php";
+declare(strict_types=1);
 
-$sql = "SELECT * FROM users";
-$result = $conn->query($sql);
+require_once __DIR__ . '/db.php';
+$admin = require_admin();
+
+$users = $pdo->query(
+    'SELECT id, fullname, email, age, gender, username, phone, created_at
+     FROM users ORDER BY id ASC'
+)->fetchAll();
 ?>
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Users</title>
-
-<style>
-body {
-    font-family: Arial;
-    margin: 0;
-    background: #f4f6f9;
-}
-
-/* HEADER */
-.header {
-    background: #2c3e50;
-    color: white;
-    padding: 15px;
-    text-align: center;
-}
-
-/* NAVBAR */
-.nav {
-    background: #34495e;
-    padding: 10px;
-    text-align: center;
-}
-
-.nav a {
-    color: white;
-    margin: 10px;
-    text-decoration: none;
-    font-weight: bold;
-}
-
-.nav a:hover {
-    text-decoration: underline;
-}
-
-/* CONTENT */
-.container {
-    padding: 20px;
-}
-
-h2 {
-    text-align: center;
-}
-
-/* TABLE */
-table {
-    width: 95%;
-    margin: auto;
-    border-collapse: collapse;
-    background: white;
-    box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
-}
-
-th {
-    background: #3498db;
-    color: white;
-    padding: 10px;
-}
-
-td {
-    padding: 10px;
-    text-align: center;
-    border-bottom: 1px solid #ddd;
-}
-
-tr:hover {
-    background: #f1f1f1;
-}
-</style>
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registered Users — Library Management System</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<div class="header">
-    <h1>👨‍💼 Admin Dashboard</h1>
-    <p>Registered Users</p>
-</div>
+<header class="navbar">
+    <a class="navbar-brand" href="Admin_dashboard.php">Library Admin Portal</a>
+    <nav class="navbar-links">
+        <span>Admin: <strong><?= e($admin) ?></strong></span>
+        <a href="logout.php">Logout</a>
+    </nav>
+</header>
 
-<div class="nav">
+<nav class="subnav">
     <a href="Admin_dashboard.php">Dashboard</a>
     <a href="books.php">Books</a>
-    <a href="users.php">Users</a>
-    <a href="logout.php">Logout</a>
-</div>
+    <a class="active" href="users.php">Users</a>
+    <a href="issue_books.php">Requests</a>
+    <a href="book_status.php">Book Status</a>
+</nav>
 
-<div class="container">
-    <h2>Registered Users</h2>
+<main class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>Registered Users</h1>
+            <p><?= count($users) ?> member account(s) (passwords are securely hashed and never exposed)</p>
+        </div>
+    </div>
 
-    <table>
-        <tr>
-            <th>ID</th>
-            <th>Full Name</th>
-            <th>Email</th>
-            <th>Age</th>
-            <th>Gender</th>
-            <th>Username</th>
-            <th>Phone</th>
-        </tr>
+    <div class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Age</th>
+                        <th>Gender</th>
+                        <th>Username</th>
+                        <th>Phone</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($users)): ?>
+                        <tr><td colspan="7" class="empty-row">No users registered yet.</td></tr>
+                    <?php else: ?>
+                        <?php foreach ($users as $row): ?>
+                            <tr>
+                                <td><?= (int)$row['id'] ?></td>
+                                <td><?= e($row['fullname']) ?></td>
+                                <td><?= e($row['email']) ?></td>
+                                <td><?= (int)$row['age'] ?></td>
+                                <td><?= e($row['gender']) ?></td>
+                                <td><?= e($row['username']) ?></td>
+                                <td><?= e($row['phone']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
 
-        <?php
-        if($result->num_rows > 0){
-            while($row = $result->fetch_assoc()){
-                echo "<tr>
-                <td>".$row['id']."</td>
-                <td>".$row['fullname']."</td>
-                <td>".$row['email']."</td>
-                <td>".$row['age']."</td>
-                <td>".$row['gender']."</td>
-                <td>".$row['username']."</td>
-                <td>".$row['phone']."</td>
-                </tr>";
-            }
-        }
-        ?>
-    </table>
-</div>
+<footer class="footer">
+    For queries contact: librarysupport@bvrit.ac.in<br>
+    <strong>B V Raju Institute of Technology</strong>
+</footer>
 
 </body>
 </html>
