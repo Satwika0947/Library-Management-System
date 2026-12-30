@@ -2,7 +2,7 @@
 
 A full-stack **Library Management System** built with **PHP 8.2**, **PDO (MySQL / SQLite)**, **HTML5/CSS3**, and **Vanilla JavaScript**, featuring role-based portals for students and administrators, live catalog search, transactional borrow/return workflows, and automated overdue fine calculation.
 
-**Live Demo:** https://library-management-system-satwika.onrender.com/ *(updated after deployment)*  
+**Live Demo:** https://library-management-system-satwika.onrender.com/  
 **Full Documentation:** [DOCUMENTATION.md](DOCUMENTATION.md)  
 **Repository:** [Satwika0947/Library-Management-System](https://github.com/Satwika0947/Library-Management-System)
 

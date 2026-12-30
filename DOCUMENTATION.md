@@ -1,5 +1,6 @@
 # Technical Documentation — Library Management System
 
+**Live Demo:** https://library-management-system-satwika.onrender.com/  
 **Repository:** https://github.com/Satwika0947/Library-Management-System  
 **Author:** [Satwika0947](https://github.com/Satwika0947)
 
