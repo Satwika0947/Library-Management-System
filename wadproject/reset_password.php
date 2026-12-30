@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $action = $_POST['action'] ?? 'reset';
-$phone = trim($_POST['phone'] ?? '');
+$email = strtolower(trim($_POST['email'] ?? ''));
 $otp = trim($_POST['otp'] ?? '');
 $record = $_SESSION['otp_forgot'] ?? null;
 
@@ -23,8 +23,8 @@ if (time() > (int)$record['expires']) {
     echo 'OTP expired. Please request a new one.';
     exit();
 }
-if (!hash_equals((string)$record['phone'], $phone)) {
-    echo 'Phone number does not match the OTP request.';
+if (!hash_equals((string)$record['email'], $email)) {
+    echo 'Email address does not match the OTP request.';
     exit();
 }
 
@@ -50,13 +50,13 @@ if (strlen($password) < 6 || preg_match('/\s/', $password)) {
     exit();
 }
 
-$stmt = $pdo->prepare('SELECT id FROM users WHERE phone = ? LIMIT 1');
-$stmt->execute([$phone]);
+$stmt = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
+$stmt->execute([$email]);
 $user = $stmt->fetch();
 
 if (!$user) {
     unset($_SESSION['otp_forgot']);
-    echo 'No account found for that phone number.';
+    echo 'No account found for that email address.';
     exit();
 }
 

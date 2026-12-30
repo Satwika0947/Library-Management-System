@@ -8,5 +8,5 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^db\.php$ - [F,L]
+    RewriteRule ^(db|mailer)\.php$ - [F,L]
 </IfModule>

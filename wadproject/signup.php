@@ -16,6 +16,7 @@ $gender = trim($_POST['gender'] ?? '');
 $username = trim($_POST['username'] ?? '');
 $password = (string)($_POST['password'] ?? '');
 $phone = trim($_POST['phone'] ?? '');
+$otp = trim($_POST['otp'] ?? '');
 
 if ($fullname === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     echo 'Invalid name or email address.';
@@ -42,6 +43,26 @@ if (!preg_match('/^\+91[6-9][0-9]{9}$/', $phone)) {
     exit();
 }
 
+// Server-side email OTP verification
+$record = $_SESSION['otp_signup'] ?? null;
+if (!$record || !is_array($record)) {
+    echo 'Please request an OTP for your email first.';
+    exit();
+}
+if (time() > (int)$record['expires']) {
+    unset($_SESSION['otp_signup']);
+    echo 'OTP expired. Please request a new one.';
+    exit();
+}
+if (!hash_equals((string)$record['email'], $email)) {
+    echo 'Email does not match the OTP request.';
+    exit();
+}
+if ($otp === '' || !password_verify($otp, (string)$record['hash'])) {
+    echo 'Invalid OTP.';
+    exit();
+}
+
 $check = $pdo->prepare('SELECT COUNT(*) FROM users WHERE username = ? OR email = ? OR phone = ?');
 $check->execute([$username, $email, $phone]);
 if ((int)$check->fetchColumn() > 0) {
@@ -63,4 +84,5 @@ $stmt->execute([
     $phone,
 ]);
 
+unset($_SESSION['otp_signup']);
 echo 'success';

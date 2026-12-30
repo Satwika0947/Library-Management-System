@@ -184,7 +184,7 @@ On ephemeral free container tiers (like Render Free without a mounted disk), the
 
 ## 8. Limitations & Roadmap
 
-- **Demo OTP Verification:** Signup and forgot-password OTP flows display codes in browser alerts rather than dispatching real SMS/email messages.
+- **Email OTP Delivery (`mailer.php`):** Signup and forgot-password OTP flows use the **Brevo** (recommended, works on Render Free) or **Resend** HTTPS email API when `BREVO_API_KEY` / `RESEND_API_KEY` and `MAIL_FROM` are configured. When unconfigured, the app falls back to a server-verified demo OTP mode.
 - **No CSRF Tokens Yet:** State-changing forms use `POST` and `SameSite=Lax` cookies; adding per-session CSRF tokens is the recommended next security milestone.
 - **Admin Book Editing/Deletion:** Admins can add new books; inline edit/delete controls are planned next.
 - **No Pagination:** Suitable for small/medium catalogs; large catalogs should add SQL `LIMIT`/`OFFSET` pagination.

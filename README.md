@@ -15,7 +15,7 @@ A full-stack **Library Management System** built with **PHP 8.2**, **PDO (MySQL 
 | **Student / User** | `student1` | `Student@123` |
 | **Administrator** | `admin` | `Admin@123` |
 
-> OTP verification on signup and password reset runs in **demo mode** (displays a 6-digit code in the browser since no SMS gateway is connected).
+> Email OTP verification on signup and password reset supports **real email delivery** via the **Brevo** or **Resend** HTTPS API (configure `BREVO_API_KEY` or `RESEND_API_KEY` + `MAIL_FROM` in Render). When no API key is set, it falls back cleanly to a server-verified demo OTP mode.
 
 ---
 
@@ -94,9 +94,10 @@ Library-Management-System/
 │   ├── .htaccess            # DirectoryIndex & direct-access protection rules
 │   ├── login.php            # Student authentication endpoint
 │   ├── admin_login.php      # Admin authentication endpoint
-│   ├── signup.php           # Account registration endpoint
-│   ├── request_otp.php      # Server-side demo OTP generator (session-backed)
-│   ├── reset_password.php   # Server-verified OTP password reset endpoint
+│   ├── signup.php           # Account registration endpoint (server-verified email OTP)
+│   ├── mailer.php           # Zero-dependency Brevo / Resend HTTPS email OTP sender
+│   ├── request_otp.php      # Server-side email OTP generator & dispatcher
+│   ├── reset_password.php   # Server-verified email OTP password reset endpoint
 │   ├── logout.php           # Session teardown & cookie cleanup
 │   ├── login_dashboard.php  # Student category dashboard
 │   ├── category_books.php   # Category view with live debounced AJAX search
@@ -172,6 +173,10 @@ DB_PASS=your_password
 | `DB_SQLITE_PATH` | `../data/library.sqlite` | SQLite database file path when `DB_HOST` is unset |
 | `ADMIN_USERNAME` | `admin` | Initial seeded admin username |
 | `ADMIN_PASSWORD` | `Admin@123` | Initial seeded admin password |
+| `BREVO_API_KEY` | *(optional)* | Brevo API key for real email OTP delivery (300 free emails/day) |
+| `RESEND_API_KEY` | *(optional)* | Alternative Resend API key for email OTP delivery |
+| `MAIL_FROM` | *(optional)* | Verified sender email address (e.g., your Gmail verified in Brevo) |
+| `MAIL_FROM_NAME` | `Library Management System` | Display name shown on OTP emails |
 
 ---
 

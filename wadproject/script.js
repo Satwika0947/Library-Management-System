@@ -1,28 +1,48 @@
-let signupOtp = null;
-let forgotOtp = null;
+let signupOtpSent = false;
+let forgotOtpSent = false;
 let forgotVerified = false;
 
 /* -----------------------------------
    PAGE SWITCHING
 ----------------------------------- */
+function resetSignupOtpState() {
+    signupOtpSent = false;
+    const emailEl = document.getElementById("signupEmail");
+    const otpEl = document.getElementById("signupOtp");
+    const otpDiv = document.getElementById("signupOtpDiv");
+    const btn = document.getElementById("signupOtpBtn");
+    if (emailEl) emailEl.readOnly = false;
+    if (otpEl) otpEl.value = "";
+    if (otpDiv) otpDiv.style.display = "none";
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Send OTP";
+    }
+}
+
 function resetForgotForm() {
-    forgotOtp = null;
+    forgotOtpSent = false;
     forgotVerified = false;
-    const phoneEl = document.getElementById("fphone");
+    const emailEl = document.getElementById("femail");
     const otpEl = document.getElementById("forgotOtp");
     const newEl = document.getElementById("newpass");
     const confirmEl = document.getElementById("confirmpass");
     const otpDiv = document.getElementById("otpDiv");
     const resetDiv = document.getElementById("resetDiv");
-    if (phoneEl) {
-        phoneEl.readOnly = false;
-        phoneEl.value = "+91";
+    const btn = document.getElementById("forgotOtpBtn");
+    if (emailEl) {
+        emailEl.readOnly = false;
+        emailEl.value = "";
     }
     if (otpEl) otpEl.value = "";
     if (newEl) newEl.value = "";
     if (confirmEl) confirmEl.value = "";
     if (otpDiv) otpDiv.style.display = "none";
     if (resetDiv) resetDiv.style.display = "none";
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Send OTP";
+    }
 }
 
 function showPage(page) {
@@ -35,6 +55,9 @@ function showPage(page) {
     if (target) target.classList.remove("hide");
     if (page === "forgot") {
         resetForgotForm();
+    }
+    if (page === "signup") {
+        resetSignupOtpState();
     }
     if (window.location.search) {
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -142,17 +165,46 @@ function validatePassword(pass) {
 }
 
 /* -----------------------------------
-   SIGNUP (WITH DEMO OTP)
+   SIGNUP (EMAIL OTP VERIFIED SERVER-SIDE)
 ----------------------------------- */
 function sendSignupOTP() {
-    const phone = document.getElementById("signupPhone").value;
-    if (!isValidIndianNumber(phone)) {
-        alert("Enter a valid Indian phone number (+91 followed by 10 digits starting with 6-9).");
-        return;
-    }
-    signupOtp = String(Math.floor(100000 + Math.random() * 900000));
-    alert("Demo OTP (no SMS gateway connected): " + signupOtp);
-    document.getElementById("signupOtpDiv").style.display = "block";
+    const emailInput = document.getElementById("signupEmail");
+    const email = emailInput.value.trim().toLowerCase();
+    const btn = document.getElementById("signupOtpBtn");
+
+    const emailCheck = validateEmail(email);
+    if (emailCheck !== "valid") return alert(emailCheck);
+
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+
+    fetch("request_otp.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+            email: email,
+            purpose: "signup"
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        btn.disabled = false;
+        if (!data.ok) {
+            btn.textContent = "Send OTP";
+            return alert(data.message || "Could not send OTP.");
+        }
+        signupOtpSent = true;
+        emailInput.readOnly = true;
+        btn.textContent = "Resend OTP";
+        document.getElementById("signupOtp").value = "";
+        document.getElementById("signupOtpDiv").style.display = "block";
+        alert(data.message || "OTP sent to your email.");
+    })
+    .catch(() => {
+        btn.disabled = false;
+        btn.textContent = "Send OTP";
+        alert("Network error while sending OTP.");
+    });
 }
 
 function signup() {
@@ -171,6 +223,10 @@ function signup() {
 
     const emailCheck = validateEmail(email);
     if (emailCheck !== "valid") return alert(emailCheck);
+
+    if (!signupOtpSent || enteredOtp === "") {
+        return alert("Please request and enter the OTP sent to your email.");
+    }
 
     if (age === "" || isNaN(age) || Number(age) < 10 || Number(age) > 100) {
         return alert("Age must be between 10 and 100.");
@@ -191,7 +247,6 @@ function signup() {
     passMsg.style.display = "none";
 
     if (!isValidIndianNumber(phone)) return alert("Enter a valid Indian phone number.");
-    if (!signupOtp || enteredOtp !== signupOtp) return alert("Please enter the valid OTP.");
 
     fetch("signup.php", {
         method: "POST",
@@ -203,13 +258,15 @@ function signup() {
             gender: gender,
             username: username,
             password: pass,
-            phone: phone
+            phone: phone,
+            otp: enteredOtp
         })
     })
     .then(res => res.text())
     .then(data => {
         const result = data.trim();
         if (result === "success") {
+            resetSignupOtpState();
             alert("Account created successfully. Please log in.");
             showPage("login");
         } else {
@@ -220,44 +277,55 @@ function signup() {
 }
 
 /* -----------------------------------
-   FORGOT PASSWORD (SERVER-VERIFIED DEMO OTP + DB UPDATE)
+   FORGOT PASSWORD (EMAIL OTP VERIFIED SERVER-SIDE)
 ----------------------------------- */
 function sendForgotOTP() {
-    const phoneInput = document.getElementById("fphone");
-    const phone = phoneInput.value.trim();
-    if (!isValidIndianNumber(phone)) {
-        return alert("Enter a valid Indian phone number (+91 followed by 10 digits starting with 6-9).");
-    }
+    const emailInput = document.getElementById("femail");
+    const email = emailInput.value.trim().toLowerCase();
+    const btn = document.getElementById("forgotOtpBtn");
+
+    const emailCheck = validateEmail(email);
+    if (emailCheck !== "valid") return alert(emailCheck);
+
+    btn.disabled = true;
+    btn.textContent = "Sending...";
 
     fetch("request_otp.php", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
-            phone: phone,
+            email: email,
             purpose: "forgot"
         })
     })
     .then(res => res.json())
     .then(data => {
+        btn.disabled = false;
         if (!data.ok) {
+            btn.textContent = "Send OTP";
             return alert(data.message || "Could not send OTP.");
         }
-        forgotOtp = "server";
+        forgotOtpSent = true;
         forgotVerified = false;
-        phoneInput.readOnly = true;
+        emailInput.readOnly = true;
+        btn.textContent = "Resend OTP";
         document.getElementById("forgotOtp").value = "";
         document.getElementById("resetDiv").style.display = "none";
         document.getElementById("otpDiv").style.display = "block";
-        alert("Demo OTP (no SMS gateway connected): " + data.demo_otp);
+        alert(data.message || "OTP sent to your email.");
     })
-    .catch(() => alert("Network error while requesting OTP."));
+    .catch(() => {
+        btn.disabled = false;
+        btn.textContent = "Send OTP";
+        alert("Network error while requesting OTP.");
+    });
 }
 
 function verifyForgotOtp() {
-    const phone = document.getElementById("fphone").value.trim();
+    const email = document.getElementById("femail").value.trim().toLowerCase();
     const entered = document.getElementById("forgotOtp").value.trim();
-    if (!entered) {
-        return alert("Please enter the OTP.");
+    if (!forgotOtpSent || !entered) {
+        return alert("Please enter the OTP sent to your email.");
     }
 
     fetch("reset_password.php", {
@@ -265,7 +333,7 @@ function verifyForgotOtp() {
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
             action: "verify",
-            phone: phone,
+            email: email,
             otp: entered
         })
     })
@@ -287,7 +355,7 @@ function verifyForgotOtp() {
 function resetPassword() {
     if (!forgotVerified) return alert("Please verify the OTP first.");
 
-    const phone = document.getElementById("fphone").value.trim();
+    const email = document.getElementById("femail").value.trim().toLowerCase();
     const newpass = document.getElementById("newpass").value;
     const confirmpass = document.getElementById("confirmpass").value;
 
@@ -300,7 +368,7 @@ function resetPassword() {
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
             action: "reset",
-            phone: phone,
+            email: email,
             password: newpass
         })
     })
