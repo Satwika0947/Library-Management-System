@@ -171,6 +171,12 @@ body {
     text-align: center;
 }
 
+.login-box .logo {
+    font-size: 3.6rem;
+    line-height: 1.1;
+    margin-bottom: 0.75rem;
+}
+
 .login-box h3 {
     margin: 0 0 0.35rem 0;
     font-size: 1.15rem;
