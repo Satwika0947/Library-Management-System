@@ -66,6 +66,7 @@ if ($filter !== '') {
             <a class="active" href="books.php">All Books</a>
             <a href="my_books.php">My Books</a>
         <?php endif; ?>
+        <a href="about.php">About</a>
         <a href="logout.php">Logout</a>
     </nav>
 </header>

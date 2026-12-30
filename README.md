@@ -95,7 +95,8 @@ Library-Management-System/
 │   ├── login.php            # Student authentication endpoint
 │   ├── admin_login.php      # Admin authentication endpoint
 │   ├── signup.php           # Account registration endpoint
-│   ├── reset_password.php   # Password reset endpoint
+│   ├── request_otp.php      # Server-side demo OTP generator (session-backed)
+│   ├── reset_password.php   # Server-verified OTP password reset endpoint
 │   ├── logout.php           # Session teardown & cookie cleanup
 │   ├── login_dashboard.php  # Student category dashboard
 │   ├── category_books.php   # Category view with live debounced AJAX search

@@ -63,7 +63,7 @@ $sections = [
                     <h3>My Books &amp; Requests</h3>
                     <p>Check request approvals, due dates, and overdue fines.</p>
                 </div>
-                <span class="btn btn-sm btn-secondary">Open</span>
+                <span class="btn btn-sm">Open</span>
             </div>
         </a>
 

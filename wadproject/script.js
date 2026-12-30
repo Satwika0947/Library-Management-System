@@ -5,6 +5,26 @@ let forgotVerified = false;
 /* -----------------------------------
    PAGE SWITCHING
 ----------------------------------- */
+function resetForgotForm() {
+    forgotOtp = null;
+    forgotVerified = false;
+    const phoneEl = document.getElementById("fphone");
+    const otpEl = document.getElementById("forgotOtp");
+    const newEl = document.getElementById("newpass");
+    const confirmEl = document.getElementById("confirmpass");
+    const otpDiv = document.getElementById("otpDiv");
+    const resetDiv = document.getElementById("resetDiv");
+    if (phoneEl) {
+        phoneEl.readOnly = false;
+        phoneEl.value = "+91";
+    }
+    if (otpEl) otpEl.value = "";
+    if (newEl) newEl.value = "";
+    if (confirmEl) confirmEl.value = "";
+    if (otpDiv) otpDiv.style.display = "none";
+    if (resetDiv) resetDiv.style.display = "none";
+}
+
 function showPage(page) {
     const pages = ["home", "adminLogin", "signup", "login", "forgot"];
     pages.forEach(id => {
@@ -13,6 +33,12 @@ function showPage(page) {
     });
     const target = document.getElementById(page);
     if (target) target.classList.remove("hide");
+    if (page === "forgot") {
+        resetForgotForm();
+    }
+    if (window.location.search) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
     clearAlert();
 }
 
@@ -194,34 +220,74 @@ function signup() {
 }
 
 /* -----------------------------------
-   FORGOT PASSWORD (DEMO OTP + DB UPDATE)
+   FORGOT PASSWORD (SERVER-VERIFIED DEMO OTP + DB UPDATE)
 ----------------------------------- */
 function sendForgotOTP() {
-    const phone = document.getElementById("fphone").value;
+    const phoneInput = document.getElementById("fphone");
+    const phone = phoneInput.value.trim();
     if (!isValidIndianNumber(phone)) {
         return alert("Enter a valid Indian phone number (+91 followed by 10 digits starting with 6-9).");
     }
-    forgotOtp = String(Math.floor(100000 + Math.random() * 900000));
-    forgotVerified = false;
-    alert("Demo OTP (no SMS gateway connected): " + forgotOtp);
-    document.getElementById("otpDiv").style.display = "block";
+
+    fetch("request_otp.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+            phone: phone,
+            purpose: "forgot"
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (!data.ok) {
+            return alert(data.message || "Could not send OTP.");
+        }
+        forgotOtp = "server";
+        forgotVerified = false;
+        phoneInput.readOnly = true;
+        document.getElementById("forgotOtp").value = "";
+        document.getElementById("resetDiv").style.display = "none";
+        document.getElementById("otpDiv").style.display = "block";
+        alert("Demo OTP (no SMS gateway connected): " + data.demo_otp);
+    })
+    .catch(() => alert("Network error while requesting OTP."));
 }
 
 function verifyForgotOtp() {
+    const phone = document.getElementById("fphone").value.trim();
     const entered = document.getElementById("forgotOtp").value.trim();
-    if (forgotOtp && entered === forgotOtp) {
-        forgotVerified = true;
-        alert("OTP verified. Enter your new password.");
-        document.getElementById("resetDiv").style.display = "block";
-    } else {
-        alert("Invalid OTP.");
+    if (!entered) {
+        return alert("Please enter the OTP.");
     }
+
+    fetch("reset_password.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+            action: "verify",
+            phone: phone,
+            otp: entered
+        })
+    })
+    .then(res => res.text())
+    .then(data => {
+        const result = data.trim();
+        if (result === "verified") {
+            forgotVerified = true;
+            alert("OTP verified. Enter your new password.");
+            document.getElementById("resetDiv").style.display = "block";
+        } else {
+            forgotVerified = false;
+            alert(result);
+        }
+    })
+    .catch(() => alert("Network error while verifying OTP."));
 }
 
 function resetPassword() {
     if (!forgotVerified) return alert("Please verify the OTP first.");
 
-    const phone = document.getElementById("fphone").value;
+    const phone = document.getElementById("fphone").value.trim();
     const newpass = document.getElementById("newpass").value;
     const confirmpass = document.getElementById("confirmpass").value;
 
@@ -233,6 +299,7 @@ function resetPassword() {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
+            action: "reset",
             phone: phone,
             password: newpass
         })
@@ -241,6 +308,7 @@ function resetPassword() {
     .then(data => {
         const result = data.trim();
         if (result === "success") {
+            resetForgotForm();
             alert("Password reset successfully. Please log in.");
             showPage("login");
         } else {

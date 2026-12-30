@@ -28,6 +28,7 @@ $rows = $pdo->query(
     <a class="navbar-brand" href="Admin_dashboard.php">Library Admin Portal</a>
     <nav class="navbar-links">
         <span>Admin: <strong><?= e($admin) ?></strong></span>
+        <a href="about.php">About</a>
         <a href="logout.php">Logout</a>
     </nav>
 </header>
@@ -82,8 +83,8 @@ $rows = $pdo->query(
                                 <td><?= e($row['username']) ?></td>
                                 <td><?= e($row['book_name']) ?></td>
                                 <td><span class="badge <?= e($badgeClass) ?>"><?= $fineInt > 0 ? 'Overdue' : e($status) ?></span></td>
-                                <td><?= e($row['issue_date'] ?: '-') ?></td>
-                                <td><?= e($row['return_date'] ?: '-') ?></td>
+                                <td class="date-cell"><?= e($row['issue_date'] ?: '-') ?></td>
+                                <td class="date-cell"><?= e($row['return_date'] ?: '-') ?></td>
                                 <td>
                                     <?php if ($fineInt > 0): ?>
                                         <span class="fine-text">₹<?= $fineInt ?></span>

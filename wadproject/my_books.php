@@ -81,8 +81,8 @@ $requests = $stmt->fetchAll();
                                 <td><?= e($row['book_name']) ?></td>
                                 <td><?= e($row['author']) ?></td>
                                 <td><span class="badge <?= e($badgeClass) ?>"><?= $fineInt > 0 ? 'Overdue' : e($status) ?></span></td>
-                                <td><?= e($row['issue_date'] ?: '-') ?></td>
-                                <td><?= e($row['return_date'] ?: '-') ?></td>
+                                <td class="date-cell"><?= e($row['issue_date'] ?: '-') ?></td>
+                                <td class="date-cell"><?= e($row['return_date'] ?: '-') ?></td>
                                 <td>
                                     <?php if ($fineInt > 0): ?>
                                         <span class="fine-text">₹<?= $fineInt ?></span>

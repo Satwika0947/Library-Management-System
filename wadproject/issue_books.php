@@ -28,6 +28,7 @@ $requests = $pdo->query(
     <a class="navbar-brand" href="Admin_dashboard.php">Library Admin Portal</a>
     <nav class="navbar-links">
         <span>Admin: <strong><?= e($admin) ?></strong></span>
+        <a href="about.php">About</a>
         <a href="logout.php">Logout</a>
     </nav>
 </header>

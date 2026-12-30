@@ -42,10 +42,10 @@ if (!preg_match('/^\+91[6-9][0-9]{9}$/', $phone)) {
     exit();
 }
 
-$check = $pdo->prepare('SELECT COUNT(*) FROM users WHERE username = ? OR email = ?');
-$check->execute([$username, $email]);
+$check = $pdo->prepare('SELECT COUNT(*) FROM users WHERE username = ? OR email = ? OR phone = ?');
+$check->execute([$username, $email, $phone]);
 if ((int)$check->fetchColumn() > 0) {
-    echo 'Username or email is already registered.';
+    echo 'Username, email, or phone number is already registered.';
     exit();
 }
 
